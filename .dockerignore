@@ -1,0 +1,73 @@
+# Applies when the build context is the repo root.
+# Unlike .gitignore, patterns are anchored to the context root,
+# so "**/" is needed to match at any depth.
+
+# Version control and tooling
+.git
+**/.gitignore
+**/.gitattributes
+.github
+.claude
+**/.vscode
+**/.idea
+
+# Secrets: pass these at runtime, never bake them into an image
+**/.env
+**/.env.*
+**/.envrc
+**/*.pem
+**/.pypirc
+**/.streamlit/secrets.toml
+
+# Docker files (not needed inside the image)
+**/Dockerfile*
+**/.dockerignore
+**/docker-compose*.yml
+**/docker-compose*.yaml
+**/compose*.yml
+**/compose*.yaml
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/venv
+**/env
+**/*.egg-info
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.tox
+**/.nox
+**/.coverage
+**/.coverage.*
+**/htmlcov
+**/.ipynb_checkpoints
+
+# Local databases
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite3-*
+
+# Node / Next.js (installed and built inside the image)
+**/node_modules
+**/.next
+frontend/out
+**/.vercel
+**/.turbo
+**/.swc
+**/.npm
+**/.pnpm-store
+**/*.tsbuildinfo
+
+# Test output
+frontend/coverage
+**/playwright-report
+**/test-results
+
+# Logs and OS files
+**/*.log
+**/.DS_Store
+**/Thumbs.db
