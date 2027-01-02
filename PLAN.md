@@ -296,7 +296,7 @@ datiemo/
   .claude/
     settings.json            permissions and the file guard (section 14.4)
     hooks/guard-files.sh
-    agents/                  db.md, backend.md, frontend.md (section 14.5)
+    agents/                  db, backend, frontend, tester, llm (section 14.5)
   .github/workflows/         verify.yml, deploy.yml
   docker/db-init.sh          creates the two test databases
   infra/                     Terraform (from M1)
@@ -1908,7 +1908,9 @@ The main session plans, hands out work, joins it together and commits. The subag
 |---|---|---|
 | `db` | `api/alembic/`, `api/app/models/`, `api/app/locks.py`, `api/app/services/places.py`, `api/tests/concurrency/` | Writes the 20-at-once tests, and reviews backend code for locks and transactions |
 | `backend` | Everything else in `api/` | Writes the unit and integration tests |
-| `frontend` | `web/`, except `web/src/lib/api-types.ts` | Writes the web and Playwright tests |
+| `frontend` | `web/`, except `web/src/lib/api-types.ts` and the `tester` files | Writes the web tests |
+| `tester` | `web/e2e/`, `web/playwright.config.ts`. After the join (step 4), also `api/tests/` and `web/tests/` | Writes the Playwright tests, looks for gaps, and proves that tests can fail. Never edits app code |
+| `llm` | `api/app/services/llm/`, `api/tests/unit/llm/` | Works only in M11. Before that, research only |
 | Main session | Everything else, and `api-types.ts` | Runs `verify.sh` and commits |
 
 For a small change in one area, skip the subagents. They use more tokens than one agent.
@@ -1919,7 +1921,7 @@ For a small change in one area, skip the subagents. They use more tokens than on
 2. **Database and shapes.** `db` adds the migration and models. Then `backend` adds the Pydantic schemas and empty routes that return 501. The main session runs `gen-api-types.sh` and commits.
 3. **Work at the same time.** `backend` fills in the routes. `frontend` builds the pages with the generated types and fake replies. `db` writes the 20-at-once tests, which fail until the routes work.
 4. **Join.** The main session removes the 501s and the fake replies, makes the types again, and runs `verify.sh`. Each failure goes to the agent that owns the file.
-5. **Review.** `db` checks the backend changes against sections 1.4, 6.3 and 6.4. `backend` fixes what it finds.
+5. **Review.** `db` checks the backend changes against sections 1.4, 6.3 and 6.4. `backend` fixes what it finds. `tester` then checks the milestone against its test list and section 1.4, and adds missing tests. Each bug goes to the agent that owns the file.
 6. The main session commits, ticks the boxes and releases to staging. The owner does the demo.
 
 **Working together**
@@ -1980,10 +1982,14 @@ path=${file#"$CLAUDE_PROJECT_DIR"/}
 if [[ $path == *..* ]]; then echo "Blocked: use a plain path" >&2; exit 2; fi
 
 db='^api/(alembic/|app/models/|app/locks\.py$|app/services/places\.py$|tests/concurrency/)'
+llm='^api/(app/services/llm/|tests/unit/llm/)'
+e2e='^web/(e2e/|playwright\.config\.ts$)'
 case $agent in
+  tester)   [[ $path =~ $e2e || $path == api/tests/* || $path == web/tests/* ]] && exit 0 ;;
+  llm)      [[ $path =~ $llm ]] && exit 0 ;;
   db)       [[ $path =~ $db ]] && exit 0 ;;
-  backend)  [[ $path == api/* && ! $path =~ $db ]] && exit 0 ;;
-  frontend) [[ $path == web/* && $path != web/src/lib/api-types.ts ]] && exit 0 ;;
+  backend)  [[ $path == api/* && ! $path =~ $db && ! $path =~ $llm ]] && exit 0 ;;
+  frontend) [[ $path == web/* && $path != web/src/lib/api-types.ts && ! $path =~ $e2e ]] && exit 0 ;;
   *)        exit 0 ;;
 esac
 echo "Blocked: $path belongs to another agent. Report the change you need instead." >&2
@@ -2042,7 +2048,8 @@ Before you start, read PLAN.md sections 1.4, 6.3 to 6.5, 7 and your milestone.
 name: frontend
 description: Datiemo Next.js work. Use for pages, the seat map, forms and web tests.
 ---
-You own web/, except web/src/lib/api-types.ts. Edit nothing else.
+You own web/, except web/src/lib/api-types.ts, web/e2e and
+web/playwright.config.ts. Edit nothing else.
 
 Before you start, read PLAN.md sections 1.4, 4.6, 7 and your milestone.
 - This Next.js is newer than your training. Before using a feature, read its
@@ -2056,6 +2063,8 @@ Before you start, read PLAN.md sections 1.4, 4.6, 7 and your milestone.
 - Do not commit. Finish with: files changed, tests run and their results, and
   anything another agent must change.
 ```
+
+The owner also added `tester` and `llm`. Their files are `.claude/agents/tester.md` and `.claude/agents/llm.md`.
 
 ---
 

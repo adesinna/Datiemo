@@ -2,7 +2,8 @@
 name: frontend
 description: Datiemo Next.js work. Use for pages, the seat map, forms and web tests.
 ---
-You own web/, except web/src/lib/api-types.ts. Edit nothing else.
+You own web/, except web/src/lib/api-types.ts, web/e2e and
+web/playwright.config.ts. Edit nothing else.
 
 Before you start, read PLAN.md sections 1.4, 4.6, 7 and your milestone.
 - This Next.js is newer than your training. Before using a feature, read its
