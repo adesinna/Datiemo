@@ -1039,7 +1039,7 @@ At least one guest is needed. `seat_id: null` means "Let the host seat me". The 
 - [x] `scripts/verify.sh` runs ruff, mypy, pytest, eslint, `next typegen`, `tsc --noEmit`, vitest and `next build`. It also fails if the API types are out of date, or if `localhost` or `127.0.0.1` appears in `api/app` or `web/src` (R14).
 - [x] Test setup: real PostgreSQL, refuse to run unless the database name ends in `_test`, and empty the tables between tests.
 - [x] Extra tests, added by the owner: `seat_shortfall` and the guest limit in the database, Playwright on the home page, a coverage report in `verify.sh`, and `scripts/check-prod.sh` for the production images.
-- [ ] GitHub Actions runs `verify.sh`, Playwright and `check-prod.sh` on every pull request.
+- [x] GitHub Actions runs `verify.sh`, Playwright and `check-prod.sh` on every pull request.
 
 **Tests:** T01 to T05.
 
