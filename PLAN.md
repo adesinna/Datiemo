@@ -1030,8 +1030,8 @@ At least one guest is needed. `seat_id: null` means "Let the host seat me". The 
 - [ ] `logs.py`: one JSON line for each request, with a request id, the route, the status and the time it took. Follow R17.
 - [ ] Set up Alembic with the helper in section 6.1, and add migration 0001.
 - [ ] `GET /api/health` checks the database.
-- [ ] Create `web/` with the command in section 4.6, then make the six changes listed there.
-- [ ] Add the pass-through (section 10.5) and the security headers (section 10.6).
+- [x] Create `web/` with the command in section 4.6, then make the six changes listed there.
+- [x] Add the pass-through (section 10.5) and the security headers (section 10.6).
 - [ ] A home page that says whether the API and the database are working.
 - [ ] `scripts/gen-api-types.sh` makes `api-types.ts` from OpenAPI.
 - [ ] `scripts/verify.sh` runs ruff, mypy, pytest, eslint, `next typegen`, `tsc --noEmit`, vitest and `next build`. It also fails if the API types are out of date, or if `localhost` or `127.0.0.1` appears in `api/app` or `web/src` (R14).
