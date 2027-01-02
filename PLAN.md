@@ -1023,19 +1023,19 @@ At least one guest is needed. `seat_id: null` means "Let the host seat me". The 
 
 - [ ] Run `git init`. Add `.gitignore`, `.dockerignore`, `README.md`, the files in section 10, and the Claude Code files in section 14.
 - [ ] Run `docker compose pull`, then `docker compose build` once the two Dockerfiles have something to build. If an image tag is missing, find the right one on the image's official page and tell the owner.
-- [ ] Create `api/` with uv, using the versions in section 4.6.
-- [ ] `config.py`: read all settings with Pydantic. Stop at start-up with a clear message if a needed one is empty.
-- [ ] `db.py`: async engine, one session for each request, and the timeouts in section 6.3.
-- [ ] `errors.py`: `AppError(code, message, status, details=None)` and handlers, so R15 holds for every error.
-- [ ] `logs.py`: one JSON line for each request, with a request id, the route, the status and the time it took. Follow R17.
-- [ ] Set up Alembic with the helper in section 6.1, and add migration 0001.
-- [ ] `GET /api/health` checks the database.
+- [x] Create `api/` with uv, using the versions in section 4.6.
+- [x] `config.py`: read all settings with Pydantic. Stop at start-up with a clear message if a needed one is empty.
+- [x] `db.py`: async engine, one session for each request, and the timeouts in section 6.3.
+- [x] `errors.py`: `AppError(code, message, status, details=None)` and handlers, so R15 holds for every error.
+- [x] `logs.py`: one JSON line for each request, with a request id, the route, the status and the time it took. Follow R17.
+- [x] Set up Alembic with the helper in section 6.1, and add migration 0001.
+- [x] `GET /api/health` checks the database.
 - [x] Create `web/` with the command in section 4.6, then make the six changes listed there.
 - [x] Add the pass-through (section 10.5) and the security headers (section 10.6).
 - [ ] A home page that says whether the API and the database are working.
 - [ ] `scripts/gen-api-types.sh` makes `api-types.ts` from OpenAPI.
 - [ ] `scripts/verify.sh` runs ruff, mypy, pytest, eslint, `next typegen`, `tsc --noEmit`, vitest and `next build`. It also fails if the API types are out of date, or if `localhost` or `127.0.0.1` appears in `api/app` or `web/src` (R14).
-- [ ] Test setup: real PostgreSQL, refuse to run unless the database name ends in `_test`, and empty the tables between tests.
+- [x] Test setup: real PostgreSQL, refuse to run unless the database name ends in `_test`, and empty the tables between tests.
 - [ ] GitHub Actions runs `verify.sh` on every pull request.
 
 **Tests:** T01 to T05.
