@@ -57,6 +57,13 @@ describe("checkHealth", () => {
     expect(await checkHealth()).toEqual({ api: "down", database: "unknown" });
   });
 
+  test("the API never answers", async () => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(50)); // not the real 8 seconds
+    answer = () => {};
+    expect(await checkHealth()).toEqual({ api: "down", database: "unknown" });
+  });
+
   test("the address of the API is missing", async () => {
     vi.stubEnv("API_INTERNAL_URL", undefined);
     expect(await checkHealth()).toEqual({ api: "down", database: "unknown" });

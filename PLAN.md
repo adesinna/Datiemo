@@ -1484,6 +1484,8 @@ If Gate 2 passes early, this can be added before the wedding. Nothing else depen
 services:
   db:
     image: postgres:16
+    # R17: without this, a refused row is logged with its real name and email.
+    command: postgres -c log_error_verbosity=terse
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -1623,14 +1625,11 @@ const DROP_FROM_ANSWER = ["connection", "keep-alive", "transfer-encoding", "cont
 
 function clientIp(request: Request): string {
   const parts = (request.headers.get("x-forwarded-for") ?? "").split(",").map((p) => p.trim()).filter(Boolean);
-  return parts[parts.length - Number(process.env.CLIENT_IP_FROM_END ?? "1")] ?? "unknown";
+  return parts[parts.length - Number(process.env.CLIENT_IP_FROM_END || "1")] ?? "unknown";
 }
 
 async function passOn(request: Request, ctx: RouteContext<"/api/[...path]">): Promise<Response> {
   const { path } = await ctx.params;
-  const target = new URL("/api/" + path.map(encodeURIComponent).join("/"), process.env.API_INTERNAL_URL);
-  target.search = new URL(request.url).search;
-
   const headers = new Headers({ "x-client-ip": clientIp(request) });
   for (const name of PASS_ON) {
     const value = request.headers.get(name);
@@ -1638,6 +1637,8 @@ async function passOn(request: Request, ctx: RouteContext<"/api/[...path]">): Pr
   }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   try {
+    const target = new URL("/api/" + path.map(encodeURIComponent).join("/"), process.env.API_INTERNAL_URL);
+    target.search = new URL(request.url).search;
     const answer = await fetch(target, {
       method: request.method, headers, redirect: "manual", cache: "no-store",
       signal: AbortSignal.timeout(60_000),
@@ -1786,6 +1787,7 @@ Staging and production are two projects with the same code. The region is a vari
 6. **Background work.** Cloud Run gives a container CPU only while it answers a request, so a loop inside it stops. Use `JOBS_MODE=http` there.
 7. **Files.** A file written inside a Cloud Run container uses its memory. Never keep uploads on disk there.
 8. **Two addresses.** Each Cloud Run service can have more than one `run.app` address. Pick one for `APP_BASE_URL`, or the `Origin` check will refuse logins.
+9. **Database log.** Set the Cloud SQL flag `log_error_verbosity` to `terse`, as `compose.yaml` does. Otherwise a refused row is logged with its real name and email (R17).
 
 ### 11.3 Releasing
 

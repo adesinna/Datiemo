@@ -125,6 +125,11 @@ def add_error_handlers(app: FastAPI) -> None:
         logger.warning("database unavailable", exc_info=error)
         return error_response("BUSY", DATABASE_DOWN, 503)
 
+    @app.exception_handler(TimeoutError)
+    async def timed_out(_: Request, error: TimeoutError) -> JSONResponse:
+        logger.warning("timed out", exc_info=error)
+        return error_response("BUSY", BUSY, 503)
+
     @app.exception_handler(SQLAlchemyError)
     async def database_error(_: Request, error: SQLAlchemyError) -> JSONResponse:
         if not is_busy(error):

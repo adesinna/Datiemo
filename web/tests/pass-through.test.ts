@@ -113,6 +113,12 @@ describe("T04 pass-through", () => {
     expect(seen[0].headers["x-client-ip"]).toBe("203.0.113.9");
   });
 
+  test("an empty CLIENT_IP_FROM_END counts as 1, so visitors are not all the same", async () => {
+    vi.stubEnv("CLIENT_IP_FROM_END", "");
+    await call("GET", "me", { headers: { "x-forwarded-for": "7.7.7.7, 203.0.113.9" } });
+    expect(seen[0].headers["x-client-ip"]).toBe("203.0.113.9");
+  });
+
   test("sends a 20 MB body through unchanged", async () => {
     const body = randomBytes(20 * 1024 * 1024);
 
@@ -138,6 +144,31 @@ describe("T04 pass-through", () => {
       error: { code: "BUSY", message: "We can't reach the server. Please try again in a minute." },
     });
     expect(log).toHaveBeenCalledOnce();
+  });
+
+  test("answers 503 BUSY when the address of the API is missing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("API_INTERNAL_URL", undefined);
+
+    const response = await call("GET", "health");
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("BUSY");
+  });
+
+  test("gives up on an API that never answers, and logs nothing private", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(50)); // not the real minute
+    answer = () => {};
+
+    const response = await call("GET", "invite?email=zebedee", { headers: { "x-invite-token": "zebedee-token" } });
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("BUSY");
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls.flat().every((part) => typeof part === "string")).toBe(true);
+    expect(log.mock.calls.flat().join(" ")).not.toContain("zebedee");
   });
 });
 

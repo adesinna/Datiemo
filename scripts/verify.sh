@@ -50,7 +50,7 @@ check "API types are up to date" ./scripts/gen-api-types.sh --check
 check "eslint" in_web npm run lint
 check "next typegen" in_web npx --no-install next typegen
 check "tsc" in_web npx --no-install tsc --noEmit
-check "vitest" in_web npx --no-install vitest run
+check "vitest" in_web npx --no-install vitest run --allowOnly=false
 check "next build" docker compose exec -T -e NODE_ENV=production web npm run build
 
 echo

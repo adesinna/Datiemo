@@ -4,14 +4,11 @@ const DROP_FROM_ANSWER = ["connection", "keep-alive", "transfer-encoding", "cont
 
 function clientIp(request: Request): string {
   const parts = (request.headers.get("x-forwarded-for") ?? "").split(",").map((p) => p.trim()).filter(Boolean);
-  return parts[parts.length - Number(process.env.CLIENT_IP_FROM_END ?? "1")] ?? "unknown";
+  return parts[parts.length - Number(process.env.CLIENT_IP_FROM_END || "1")] ?? "unknown";
 }
 
 async function passOn(request: Request, ctx: RouteContext<"/api/[...path]">): Promise<Response> {
   const { path } = await ctx.params;
-  const target = new URL("/api/" + path.map(encodeURIComponent).join("/"), process.env.API_INTERNAL_URL);
-  target.search = new URL(request.url).search;
-
   const headers = new Headers({ "x-client-ip": clientIp(request) });
   for (const name of PASS_ON) {
     const value = request.headers.get(name);
@@ -19,6 +16,8 @@ async function passOn(request: Request, ctx: RouteContext<"/api/[...path]">): Pr
   }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   try {
+    const target = new URL("/api/" + path.map(encodeURIComponent).join("/"), process.env.API_INTERNAL_URL);
+    target.search = new URL(request.url).search;
     const answer = await fetch(target, {
       method: request.method, headers, redirect: "manual", cache: "no-store",
       signal: AbortSignal.timeout(60_000),

@@ -38,14 +38,31 @@ class JsonFormatter(logging.Formatter):
             "severity": record.levelname,
             "logger": record.name,
             # asyncio puts the text of exceptions in its messages.
-            "message": "asyncio error" if record.name == "asyncio" else record.getMessage().strip(),
+            "message": "asyncio error" if record.name == "asyncio" else message_of(record),
         }
         if request_id := request_id_var.get():
             line["request_id"] = request_id
         line.update(getattr(record, "fields", {}))
         if record.exc_info and record.exc_info[1]:
             line["exception"] = describe_exception(record.exc_info[1])
-        return json.dumps(line)
+        return json.dumps(line, default=as_json)
+
+
+def message_of(record: logging.LogRecord) -> str:
+    try:
+        return record.getMessage().strip()
+    except Exception:
+        # The arguments do not fit the message. Name the place, and never show the arguments.
+        return f"badly written log call at {record.pathname}:{record.lineno}"
+
+
+def as_json(value: object) -> str:
+    """For values JSON cannot hold. Anything unexpected is named by its type only."""
+    if isinstance(value, uuid.UUID):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return f"<{type(value).__name__}>"
 
 
 def describe_exception(error: BaseException) -> list[dict[str, Any]]:
@@ -77,6 +94,8 @@ def configure_logging() -> None:
 
     Uvicorn sets up its own logs just before it loads the app, so this runs after it and wins.
     """
+    # If a log call fails, Python would print its arguments to stderr.
+    logging.raiseExceptions = False
     root = logging.getLogger()
     if not any(isinstance(handler.formatter, JsonFormatter) for handler in root.handlers):
         handler = logging.StreamHandler(sys.stdout)

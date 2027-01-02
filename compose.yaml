@@ -1,6 +1,8 @@
 services:
   db:
     image: postgres:16
+    # R17: without this, a refused row is logged with its real name and email.
+    command: postgres -c log_error_verbosity=terse
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

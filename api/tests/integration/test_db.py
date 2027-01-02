@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from starlette.types import Message, Receive, Scope, Send
 
@@ -13,6 +14,7 @@ from app.config import Settings
 from app.db import SessionDep, create_engine
 from app.main import create_app
 from tests.conftest import empty_tables
+from tests.integration.test_health import at_port, proxy_to
 from tests.support import assert_error, client_for
 
 
@@ -189,3 +191,64 @@ async def test_the_connection_is_free_before_the_response_is_sent(db_settings: S
         assert (await client.get("/api/open")).status_code == 200
     await app.state.engine.dispose()
     assert in_use == [1, 0]
+
+
+@pytest.mark.parametrize("connected_before", [False, True])
+async def test_a_silent_database_does_not_hang_a_normal_request(
+    db_settings: Settings, connected_before: bool
+) -> None:
+    """The timeouts on the server cannot help when the network to it goes silent.
+
+    Without a limit on our own side, each request keeps its connection until the pool is empty.
+    """
+    url = make_url(db_settings.database_url.get_secret_value())
+    async with proxy_to(url.host or "", url.port or 5432) as proxy:
+        app = create_app(at_port(db_settings, proxy.port))
+
+        @app.get("/api/read")
+        async def read(session: SessionDep) -> None:
+            await session.execute(text("SELECT 1"))
+
+        async with client_for(app) as client:
+            if connected_before:
+                assert (await client.get("/api/read")).status_code == 200
+            proxy.silent = True
+            # Longer than statement_timeout (10 s), and far less than the 60 s the web app waits.
+            async with asyncio.timeout(16):
+                response = await client.get("/api/read")
+            assert_error(response, 503, "BUSY")
+
+
+async def test_connections_closed_while_idle_are_replaced_without_an_error(
+    db_settings: Settings, db_engine: AsyncEngine
+) -> None:
+    """After a database restart, the first guest must not get an error from an old connection."""
+    app = create_app(db_settings)
+    async with client_for(app) as client:
+        assert (await client.get("/api/health")).status_code == 200
+        async with db_engine.connect() as other:
+            closed = await other.scalar(
+                text(
+                    "SELECT count(pg_terminate_backend(pid, 5000)) FROM pg_stat_activity"
+                    " WHERE datname = current_database() AND pid <> pg_backend_pid()"
+                )
+            )
+        assert closed
+        assert (await client.get("/api/health")).status_code == 200
+
+
+async def test_a_full_pool_is_503_soon_and_recovers(db_settings: Settings) -> None:
+    app = create_app(db_settings.model_copy(update={"db_pool_size": 1}))
+
+    @app.get("/api/read")
+    async def read(session: SessionDep) -> None:
+        await session.execute(text("SELECT 1"))
+
+    async with client_for(app) as client:
+        async with app.state.engine.connect():
+            async with asyncio.timeout(8):  # SQLAlchemy's own limit is 30 seconds
+                answers = await asyncio.gather(*(client.get("/api/read") for _ in range(20)))
+            for answer in answers:
+                assert_error(answer, 503, "BUSY")
+        answers = await asyncio.gather(*(client.get("/api/read") for _ in range(20)))
+        assert {answer.status_code for answer in answers} == {200}

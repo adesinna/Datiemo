@@ -45,7 +45,7 @@ settings=(
 docker network create "$name" >/dev/null
 docker run --detach --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql/data \
   --env POSTGRES_USER=datiemo --env POSTGRES_PASSWORD="$password" --env POSTGRES_DB=datiemo \
-  postgres:16 >/dev/null
+  postgres:16 postgres -c log_error_verbosity=terse >/dev/null
 # Over the network, because the image's own set-up step answers only on a local socket.
 retry 60 docker exec "$name-db" pg_isready -q -h "$name-db" -U datiemo || fail "the database did not start"
 
@@ -63,9 +63,11 @@ retry 60 page_says "Everything is working" || fail "the page does not say that e
 curl --silent --fail "$url/api/health" | grep -qF '"database":"ok"' || fail "/api/health"
 curl --silent --head "$url/" | grep -qi '^content-security-policy:' || fail "the security headers are missing"
 for part in api web; do
-  [[ $(docker exec "$name-$part" id -u) != 0 ]] || fail "$part runs as root"
+  uid=$(docker exec "$name-$part" id -u) || fail "cannot look inside $part"
+  [[ $uid != 0 ]] || fail "$part runs as root"
 done
-if docker exec "$name-api" python -c 'import pytest' 2>/dev/null; then fail "test tools are in the API image"; fi
+docker exec "$name-api" python -c 'import importlib.util as i, sys; sys.exit(i.find_spec("pytest") is not None)' \
+  || fail "test tools are in the API image"
 
 docker stop "$name-db" >/dev/null
 retry 20 page_says "The database is not answering" || fail "the page does not say that the database is down"

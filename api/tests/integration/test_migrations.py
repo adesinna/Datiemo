@@ -5,7 +5,7 @@ import asyncio
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import pool, text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from alembic import command
 from app.models import Base
@@ -46,3 +46,25 @@ def test_t01_migrations_run_on_an_empty_database(
 
 def test_t05_models_match_the_database(alembic_config: Config, migrated_database: str) -> None:
     command.check(alembic_config)
+
+
+async def test_t05_check_constraints_say_the_same_in_the_models(db_engine: AsyncEngine) -> None:
+    """`alembic check` compares check constraints by name only, so a wrong limit passes it."""
+    rules = text(
+        "SELECT conrelid::regclass::text || ' ' || conname, pg_get_constraintdef(oid)"
+        " FROM pg_constraint WHERE contype = 'c' AND connamespace = CAST(:schema AS regnamespace)"
+    )
+
+    async with db_engine.connect() as connection:
+        # Nothing here is committed. The models go into a schema of their own.
+        found = {}
+        for schema in ("public", "from_models"):
+            if schema == "from_models":
+                await connection.execute(text("CREATE SCHEMA from_models"))
+            await connection.execute(text(f"SET LOCAL search_path TO {schema}"))
+            if schema == "from_models":
+                await connection.run_sync(Base.metadata.create_all)
+            rows = await connection.execute(rules, {"schema": schema})
+            found[schema] = {name: rule for name, rule in rows}
+    assert found["public"]
+    assert found["from_models"] == found["public"]

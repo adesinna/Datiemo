@@ -9,7 +9,9 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -147,6 +149,19 @@ async def test_exceptions_logged_by_libraries_are_clean_too(
     assert PRIVATE not in log_output.getvalue()
 
 
+def test_ids_and_times_can_be_logged(
+    log_output: io.StringIO, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A value JSON cannot hold must not lose the line, or print the record to stderr instead."""
+    event_id, now = uuid.uuid4(), datetime.now(UTC)
+    fields = {"event_id": event_id, "at": now}
+    logging.getLogger("app.test").warning("seats changed", extra={"fields": fields})
+    assert capsys.readouterr().err == ""
+    [line] = json_lines(log_output.getvalue())
+    assert line["event_id"] == str(event_id)
+    assert datetime.fromisoformat(line["at"]) == now
+
+
 def test_the_real_server_prints_only_clean_json_lines() -> None:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -179,3 +194,19 @@ def test_the_real_server_prints_only_clean_json_lines() -> None:
     assert PRIVATE not in stdout + stderr
     # Uvicorn's first two lines come before the app is loaded. They hold no request.
     assert "HTTP/1.1" not in stdout + stderr
+
+
+def test_a_badly_written_log_call_never_shows_its_arguments(
+    log_output: io.StringIO, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Guest:
+        def __str__(self) -> str:
+            return "zebedee"
+
+    logger = logging.getLogger("app.test")
+    logger.warning("no place for this", "zebedee")
+    logger.warning("a guest", extra={"fields": {"guest": Guest()}})
+    first, second = json_lines(log_output.getvalue())
+    assert "badly written log call" in first["message"]
+    assert second["guest"] == "<Guest>"
+    assert "zebedee" not in log_output.getvalue() + capsys.readouterr().err

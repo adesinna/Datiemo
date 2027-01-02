@@ -34,6 +34,16 @@ describe("the security headers", () => {
     expect(headers.get("x-middleware-request-content-security-policy")).toBe(policy);
   });
 
+  test("let only our own scripts run, and never inline ones", () => {
+    const policy = visit().headers.get("content-security-policy") ?? "";
+    const rules = new Map(policy.split("; ").map((rule) => [rule.split(" ")[0], rule.split(" ").slice(1)]));
+    const scripts = (rules.get("script-src") ?? []).map((source) => source.replace(/^'nonce-.+'$/, "'nonce'"));
+    expect(scripts).toEqual(["'self'", "'nonce'", "'strict-dynamic'", "'wasm-unsafe-eval'"]);
+    expect(rules.get("object-src")).toEqual(["'none'"]);
+    expect(rules.get("base-uri")).toEqual(["'self'"]);
+    expect(rules.get("form-action")).toEqual(["'self'"]);
+  });
+
   test("use a new nonce for each visit", () => {
     const nonce = () => /'nonce-([^']+)'/.exec(visit().headers.get("content-security-policy") ?? "")?.[1];
     const first = nonce();
