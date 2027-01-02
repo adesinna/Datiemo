@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["mock", "openrouter"] = "mock"
     openrouter_api_key: SecretStr = SecretStr("")
     openrouter_model: str = "openrouter/free"
+    google_ai_api_key: SecretStr = SecretStr("")
+    google_ai_model: str = ""
     llm_data_collection: str = "deny"
     llm_daily_limit: int = 45
 
