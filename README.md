@@ -26,9 +26,20 @@ With the app running:
 
 - Everything: `./scripts/verify.sh`
 - API tests only: `docker compose exec api pytest tests/unit tests/integration`
+- Browser tests, as an iPhone and an Android phone. Run these in `web/`:
+
+  ```bash
+  npm ci
+  npx playwright install webkit chromium   # once
+  npm run e2e
+  ```
+
+`./scripts/check-prod.sh` builds the production images and checks them with a
+throwaway database. It does not need the app running.
 
 After changing the API, update the web app's types with
-`./scripts/gen-api-types.sh`. GitHub runs `verify.sh` on every pull request.
+`./scripts/gen-api-types.sh`. GitHub runs all of these on every
+pull request.
 
 ## Stop and reset
 

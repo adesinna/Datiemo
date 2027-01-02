@@ -16,7 +16,8 @@ in_web() { docker compose exec -T web "$@"; }
 
 # The web container installs its packages when it starts, so "started" is not "ready".
 wait_for_web() {
-  for _ in {1..60}; do
+  local end=$((SECONDS + 300))
+  while ((SECONDS < end)); do
     in_web node -e 'fetch("http://localhost:3000/").then(() => process.exit(0), () => process.exit(1))' \
       2>/dev/null && return 0
     sleep 2
@@ -44,7 +45,7 @@ check "no addresses in code (R14)" no_addresses
 check "ruff" in_api ruff check .
 check "ruff format" in_api ruff format --check .
 check "mypy" in_api mypy
-check "pytest" in_api pytest
+check "pytest" in_api pytest --cov
 check "API types are up to date" ./scripts/gen-api-types.sh --check
 check "eslint" in_web npm run lint
 check "next typegen" in_web npx --no-install next typegen

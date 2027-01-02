@@ -249,6 +249,7 @@ Checked on 1 January 2027. Commit `uv.lock` and `package-lock.json`, and install
 | httpx | 0.29.0 | | zod | 4.6.7 |
 | pytest | 9.2.0 | | @types/node | 26.x |
 | pytest-asyncio | 1.5.0 | | | |
+| pytest-cov | 7.1.0 | | | |
 | ruff | 0.17.8 | | | |
 | mypy | 2.5.0 | | | |
 | uv | 0.14.0 | | | |
@@ -302,6 +303,7 @@ datiemo/
   scripts/
     verify.sh                runs every check
     gen-api-types.sh         OpenAPI -> web/src/lib/api-types.ts
+    check-prod.sh            builds and checks the two production images
   api/
     Dockerfile, pyproject.toml, uv.lock, alembic.ini
     alembic/versions/        one file for each migration in section 6
@@ -1036,7 +1038,8 @@ At least one guest is needed. `seat_id: null` means "Let the host seat me". The 
 - [x] `scripts/gen-api-types.sh` makes `api-types.ts` from OpenAPI.
 - [x] `scripts/verify.sh` runs ruff, mypy, pytest, eslint, `next typegen`, `tsc --noEmit`, vitest and `next build`. It also fails if the API types are out of date, or if `localhost` or `127.0.0.1` appears in `api/app` or `web/src` (R14).
 - [x] Test setup: real PostgreSQL, refuse to run unless the database name ends in `_test`, and empty the tables between tests.
-- [ ] GitHub Actions runs `verify.sh` on every pull request.
+- [x] Extra tests, added by the owner: `seat_shortfall` and the guest limit in the database, Playwright on the home page, a coverage report in `verify.sh`, and `scripts/check-prod.sh` for the production images.
+- [ ] GitHub Actions runs `verify.sh`, Playwright and `check-prod.sh` on every pull request.
 
 **Tests:** T01 to T05.
 
