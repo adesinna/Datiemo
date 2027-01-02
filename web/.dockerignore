@@ -1,0 +1,20 @@
+# Secrets
+**/.env
+**/.env.*
+**/*.pem
+
+Dockerfile
+.dockerignore
+
+# Installed and built inside the image
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# Tests and logs
+coverage
+playwright-report
+test-results
+**/*.log
+**/.DS_Store

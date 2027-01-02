@@ -1,4 +1,5 @@
-# Applies when the build context is the repo root.
+# Applies only when the build context is the repo root. compose.yaml builds from
+# ./api and ./web, which each need their own .dockerignore.
 # Unlike .gitignore, patterns are anchored to the context root,
 # so "**/" is needed to match at any depth.
 
@@ -54,7 +55,7 @@
 # Node / Next.js (installed and built inside the image)
 **/node_modules
 **/.next
-frontend/out
+web/out
 **/.vercel
 **/.turbo
 **/.swc
@@ -63,9 +64,12 @@ frontend/out
 **/*.tsbuildinfo
 
 # Test output
-frontend/coverage
+web/coverage
 **/playwright-report
 **/test-results
+
+# Local data
+data
 
 # Logs and OS files
 **/*.log

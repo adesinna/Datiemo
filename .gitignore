@@ -16,8 +16,8 @@ eggs/
 .eggs/
 /lib/
 /lib64/
-/backend/lib/
-/backend/lib64/
+/api/lib/
+/api/lib64/
 parts/
 sdist/
 var/
@@ -229,7 +229,10 @@ __marimo__/
 !.env.example
 !.env.*.example
 
-# Local databases (FastAPI backend)
+# Local data (uploaded photos)
+/data/
+
+# Local databases (FastAPI)
 *.db
 *.db-journal
 *.db-shm
@@ -240,10 +243,10 @@ __marimo__/
 *.sqlite3-shm
 *.sqlite3-wal
 
-# Node / Next.js frontend
+# Node / Next.js
 node_modules/
 .next/
-/frontend/out/
+/web/out/
 .vercel/
 .turbo/
 .swc/
@@ -263,8 +266,8 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Frontend tests
-/frontend/coverage/
+# Web tests
+/web/coverage/
 playwright-report/
 test-results/
 
@@ -277,3 +280,11 @@ Thumbs.db
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Terraform (state can hold secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan

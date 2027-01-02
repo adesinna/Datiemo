@@ -1,0 +1,48 @@
+name: Verify
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Make throwaway settings
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+              -e "s/^LINK_SECRET=$/LINK_SECRET=$(openssl rand -hex 24)/" .env.example > .env
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      # Before the app starts, because Docker would make web/node_modules as root.
+      - name: Install Playwright
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit chromium
+      - name: Start the app
+        run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Run every check
+        run: ./scripts/verify.sh
+      - name: Browser tests (iPhone and Android)
+        working-directory: web
+        run: npm run e2e
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+  production-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./scripts/check-prod.sh
